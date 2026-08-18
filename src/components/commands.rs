@@ -342,7 +342,23 @@ fn CommandEditor(
                     }
                     button { class: "icon-button", onclick: move |_| on_cancel.call(()), "×" }
                 }
-                div { class: "modal-body",
+                form {
+                    id: "editor-form",
+                    class: "modal-body",
+                    onsubmit: move |event| {
+                        event.prevent_default();
+                        let value = draft.read().clone();
+                        if value.name.trim().is_empty() {
+                            error.set("A command name is required.".into());
+                        } else if value.bodies.linux.trim().is_empty()
+                            && value.bodies.macos.trim().is_empty()
+                            && value.bodies.windows.trim().is_empty()
+                        {
+                            error.set("Configure at least one platform command or script.".into());
+                        } else {
+                            on_save.call(value);
+                        }
+                    },
                     div { class: "form-grid two",
                         label { class: "field",
                             span { "Name" }
@@ -427,6 +443,7 @@ fn CommandEditor(
                         }
                         button {
                             class: "button ghost small",
+                            r#type: "button",
                             onclick: move |_| draft.write().inputs.push(CommandInput::default()),
                             "＋ Add input"
                         }
@@ -453,19 +470,8 @@ fn CommandEditor(
                     button { class: "button ghost", onclick: move |_| on_cancel.call(()), "Cancel" }
                     button {
                         class: "button primary",
-                        onclick: move |_| {
-                            let value = draft.read().clone();
-                            if value.name.trim().is_empty() {
-                                error.set("A command name is required.".into());
-                            } else if value.bodies.linux.trim().is_empty()
-                                && value.bodies.macos.trim().is_empty()
-                                && value.bodies.windows.trim().is_empty()
-                            {
-                                error.set("Configure at least one platform command or script.".into());
-                            } else {
-                                on_save.call(value);
-                            }
-                        },
+                        r#type: "submit",
+                        form: "editor-form",
                         "Save command"
                     }
                 }
@@ -569,7 +575,7 @@ fn InputEditor(
                 }
                 "Required"
             }
-            button { class: "icon-button danger", onclick: move |_| on_remove.call(()), "×" }
+            button { class: "icon-button danger", r#type: "button", onclick: move |_| on_remove.call(()), "×" }
         }
     }
 }
@@ -602,7 +608,20 @@ fn RunDialog(
                     }
                     button { class: "icon-button", onclick: move |_| on_cancel.call(()), "×" }
                 }
-                div { class: "modal-body",
+                form {
+                    id: "run-form",
+                    class: "modal-body",
+                    onsubmit: {
+                        let command = command.clone();
+                        move |event| {
+                            event.prevent_default();
+                            on_run.call(RunRequest {
+                                command: command.clone(),
+                                values: values.read().clone(),
+                                password: needs_password.then(|| password()),
+                            })
+                        }
+                    },
                     for input in command.inputs.clone() {
                         label { class: "field",
                             span {
@@ -647,15 +666,9 @@ fn RunDialog(
                     button { class: "button ghost", onclick: move |_| on_cancel.call(()), "Cancel" }
                     button {
                         class: "button primary",
+                        r#type: "submit",
+                        form: "run-form",
                         disabled: running || (needs_password && password().is_empty()),
-                        onclick: {
-                            let command = command.clone();
-                            move |_| on_run.call(RunRequest {
-                                command: command.clone(),
-                                values: values.read().clone(),
-                                password: needs_password.then(|| password()),
-                            })
-                        },
                         "Run now"
                     }
                 }
