@@ -11,27 +11,14 @@ permissions:
 
 jobs:
   build:
-    name: Build (${{ matrix.platform }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-latest
-            platform: linux
-          - os: windows-latest
-            platform: windows
-          # macOS builds are Apple Silicon (arm64). To also ship an Intel build,
-          # add `- os: macos-13` with `platform: macos-x64` (macos-13 is Intel).
-          - os: macos-latest
-            platform: macos
+    name: Build (linux)
+    runs-on: ubuntu-latest
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
       - name: Install Linux system dependencies
-        if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y \
@@ -44,13 +31,6 @@ jobs:
             librsvg2-dev \
             rpm \
             libfuse2
-
-      - name: Install LLVM (required by the Dioxus CLI on Windows)
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          choco install llvm -y --no-progress
-          Add-Content -Path $env:GITHUB_PATH -Value "C:\Program Files\LLVM\bin"
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -75,17 +55,12 @@ jobs:
       - name: Upload bundle artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: bundle-${{ matrix.platform }}
+          name: bundle-linux
           if-no-files-found: error
           path: |
             target/dx/**/release/bundle/**/*.deb
             target/dx/**/release/bundle/**/*.rpm
             target/dx/**/release/bundle/**/*.AppImage
-            target/dx/**/release/bundle/**/*.msi
-            target/dx/**/release/bundle/**/*.exe
-            target/dx/**/release/bundle/**/*.dmg
-            target/dx/**/release/bundle/**/*.tar.gz
-            target/dx/**/release/bundle/**/*.zip
 
   release:
     name: Publish GitHub release
