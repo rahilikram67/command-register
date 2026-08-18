@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Command Register
+Comment=App that will register your cli commands and run them when required
+Exec=command-register
+Icon=command-register
+Terminal=false
+Categories=Utility;
+StartupWMClass=command-register

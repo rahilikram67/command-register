@@ -1,10 +1,6 @@
+/target/
 /dist/
 /.dioxus/
 *.log
-
-# The rest of target/ is ignored, but keep the compiled release binary
-# tracked so it gets committed and lands in GitHub releases.
-/target/*
-!/target/release/
-/target/release/*
+/target
 !/target/release/command-register

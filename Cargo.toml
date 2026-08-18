@@ -5,6 +5,29 @@ edition = "2024"
 description = "A cross-platform desktop command registry"
 license = "MIT"
 
+[package.metadata.deb]
+maintainer = "Rahil Ikram <rahil.ikram67@gmail.com>"
+copyright = "2026, Rahil IKram <rahil.ikram67@gmail.com>"
+extended-description = """\
+This is is used to store and run commands and required cloud sync and safety first app
+"""
+depends = "$auto"
+section = "utility"
+priority = "optional"
+assets = [
+    # Executable
+    ["target/release/command-register", "usr/bin/", "755"],
+
+    # Desktop Entry File (tells Ubuntu how to display it in launcher/panel)
+    ["assets/command-register.desktop", "usr/share/applications/", "644"],
+
+    # Application Icon (512x512 icon directory)
+    ["assets/command-register.png", "usr/share/icons/hicolor/512x512/apps/command-register.png", "644"],
+
+    # Optional documentation
+    ["README.md", "usr/share/doc/my-app/README.md", "644"],
+]
+
 [profile.dev]
 debug = 1
 split-debuginfo = "unpacked"
