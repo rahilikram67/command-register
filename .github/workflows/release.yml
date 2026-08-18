@@ -2,8 +2,6 @@ name: Release
 
 on:
   push:
-    branches:
-      - main
     tags:
       - "v*"
   workflow_dispatch:
@@ -60,9 +58,9 @@ jobs:
   release:
     name: Publish GitHub release
     needs: build
-    # Runs on tag pushes (versioned release) and on every push to main
-    # (a rolling "continuous" release keeps the latest deb available).
-    if: github.ref_type == 'tag' || github.ref == 'refs/heads/main'
+    # Manual runs (workflow_dispatch) still produce downloadable artifacts,
+    # but only tag pushes create a GitHub release.
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
       - name: Download deb artifact
@@ -74,10 +72,9 @@ jobs:
       - name: List release assets
         run: ls -la release-assets
 
-      - name: Create or update GitHub release
+      - name: Create GitHub release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || 'continuous' }}
-          name: ${{ github.ref_type == 'tag' && format('Command Register {0}', github.ref_name) || 'Command Register (latest main)' }}
           files: release-assets/*
-          generate_release_notes: ${{ github.ref_type == 'tag' }}
+          name: Command Register ${{ github.ref_name }}
+          generate_release_notes: true
