@@ -18,6 +18,24 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # Give the runner user write access so actions/cache can restore
+      # the apt archives/lists before apt runs (avoids re-downloading the
+      # WebKit dev packages on every run).
+      - name: Prepare apt cache dirs
+        run: |
+          sudo mkdir -p /var/cache/apt/archives/partial /var/lib/apt/lists/partial
+          sudo chown -R runner /var/cache/apt/archives /var/lib/apt/lists
+
+      - name: Cache apt packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            /var/cache/apt/archives
+            /var/lib/apt/lists
+          key: apt-${{ runner.os }}-${{ hashFiles('extra-sys-deps.txt') }}
+          restore-keys: |
+            apt-${{ runner.os }}-
+
       - name: Install Linux system dependencies
         run: |
           sudo apt-get update
@@ -38,9 +56,12 @@ jobs:
 
       # cargo-deb packages the release binary using the
       # [package.metadata.deb] section in Cargo.toml (desktop entry, icon,
-      # auto-detected dependencies).
+      # auto-detected dependencies). A prebuilt binary is used instead of
+      # compiling it from source.
       - name: Install cargo-deb
-        run: cargo install cargo-deb --locked
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deb
 
       - name: Build .deb package
         run: cargo deb
