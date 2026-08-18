@@ -1,6 +1,8 @@
-/target/
 /dist/
 /.dioxus/
 *.log
-/target
-!/target/release/command-register
+
+# Build output and local packages — never commit these. The .deb
+# installer is built and released by GitHub Actions.
+/target/
+*.deb
