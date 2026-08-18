@@ -5,6 +5,9 @@ edition = "2024"
 description = "A cross-platform desktop command registry"
 license = "MIT"
 
+[profile.dev]
+debug = "line-tables-only"
+
 [features]
 default = ["desktop"]
 desktop = ["dioxus/desktop"]
