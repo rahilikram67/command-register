@@ -28,9 +28,7 @@ jobs:
             libxdo-dev \
             libssl-dev \
             libayatana-appindicator3-dev \
-            librsvg2-dev \
-            rpm \
-            libfuse2
+            librsvg2-dev
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -46,8 +44,10 @@ jobs:
       - name: Verify Dioxus CLI
         run: dx --version
 
-      - name: Bundle desktop app
-        run: dx bundle --desktop
+      # Only build the Debian package; dx defaults to AppImage on Linux
+      # unless package types are specified explicitly.
+      - name: Bundle desktop app (deb)
+        run: dx bundle --desktop --package-types deb
 
       - name: List bundle output
         run: ls -R target/dx
@@ -57,10 +57,7 @@ jobs:
         with:
           name: bundle-linux
           if-no-files-found: error
-          path: |
-            target/dx/**/release/bundle/**/*.deb
-            target/dx/**/release/bundle/**/*.rpm
-            target/dx/**/release/bundle/**/*.AppImage
+          path: target/dx/**/bundle/**/*.deb
 
   release:
     name: Publish GitHub release
