@@ -1,0 +1,115 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build (${{ matrix.platform }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            platform: linux
+          - os: windows-latest
+            platform: windows
+          # macOS builds are Apple Silicon (arm64). To also ship an Intel build,
+          # add `- os: macos-13` with `platform: macos-x64` (macos-13 is Intel).
+          - os: macos-latest
+            platform: macos
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Linux system dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            pkg-config \
+            libglib2.0-dev \
+            libwebkit2gtk-4.1-dev \
+            libxdo-dev \
+            libssl-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            rpm \
+            libfuse2
+
+      - name: Install LLVM (required by the Dioxus CLI on Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          choco install llvm -y --no-progress
+          Add-Content -Path $env:GITHUB_PATH -Value "C:\Program Files\LLVM\bin"
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@v2
+
+      # Pin the CLI to the same minor version as the dioxus framework in
+      # Cargo.lock (0.7.10). Bump this when upgrading the framework.
+      - name: Install Dioxus CLI
+        run: cargo install dioxus-cli --version 0.7.10
+
+      - name: Verify Dioxus CLI
+        run: dx --version
+
+      - name: Bundle desktop app
+        run: dx bundle --desktop
+
+      - name: List bundle output
+        run: ls -R target/dx
+
+      - name: Upload bundle artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: bundle-${{ matrix.platform }}
+          if-no-files-found: error
+          path: |
+            target/dx/**/release/bundle/**/*.deb
+            target/dx/**/release/bundle/**/*.rpm
+            target/dx/**/release/bundle/**/*.AppImage
+            target/dx/**/release/bundle/**/*.msi
+            target/dx/**/release/bundle/**/*.exe
+            target/dx/**/release/bundle/**/*.dmg
+            target/dx/**/release/bundle/**/*.tar.gz
+            target/dx/**/release/bundle/**/*.zip
+
+  release:
+    name: Publish GitHub release
+    needs: build
+    # Manual runs (workflow_dispatch) still produce downloadable artifacts,
+    # but only tag pushes create a GitHub release.
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download bundle artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: bundle-artifacts
+          merge-multiple: true
+
+      - name: Flatten release assets
+        run: |
+          mkdir -p release-assets
+          find bundle-artifacts -type f -exec cp {} release-assets/ \;
+          ls -la release-assets
+
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release-assets/*
+          name: Command Register ${{ github.ref_name }}
+          generate_release_notes: true

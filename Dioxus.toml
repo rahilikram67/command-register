@@ -1,0 +1,14 @@
+[application]
+name = "Command Register"
+default_platform = "desktop"
+asset_dir = "assets"
+
+[bundle]
+identifier = "dev.command-register"
+publisher = "Command Register"
+category = "Utility"
+short_description = "Save and run cross-platform commands and scripts"
+long_description = """
+Command Register is a local-first command library for Linux, macOS, and Windows.
+It supports normal and administrator execution plus private Google Drive backups.
+"""
