@@ -44,6 +44,11 @@ jobs:
       - name: Verify Dioxus CLI
         run: dx --version
 
+      # Build the standalone binary explicitly so it can be attached to the
+      # release; dx bundle rebuilds it from cache afterwards.
+      - name: Build release binary
+        run: cargo build --release
+
       # Only build the Debian package; dx defaults to AppImage on Linux
       # unless package types are specified explicitly.
       - name: Bundle desktop app (deb)
@@ -52,12 +57,24 @@ jobs:
       - name: List bundle output
         run: ls -R target/dx
 
+      - name: Stage binary artifact
+        run: |
+          mkdir -p dist
+          cp target/release/command-register dist/command-register-linux-x86_64
+
       - name: Upload bundle artifacts
         uses: actions/upload-artifact@v4
         with:
           name: bundle-linux
           if-no-files-found: error
           path: target/dx/**/bundle/**/*.deb
+
+      - name: Upload binary artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: binary-linux
+          if-no-files-found: error
+          path: dist/command-register-linux-x86_64
 
   release:
     name: Publish GitHub release
